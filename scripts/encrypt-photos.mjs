@@ -14,15 +14,15 @@ if (!passphrase || passphrase.length < 12) {
 }
 
 const files = (await readdir(sourceDir))
-  .filter((file) => file.toLowerCase().endsWith('.jpg'))
+  .filter((file) => /\.(jpe?g|webp)$/i.test(file))
   .sort((first, second) => {
-    const firstOrder = first === 'top.jpg' ? 0 : Number.parseInt(first, 10);
-    const secondOrder = second === 'top.jpg' ? 0 : Number.parseInt(second, 10);
+    const firstOrder = first.startsWith('top.') ? 0 : Number.parseInt(first, 10);
+    const secondOrder = second.startsWith('top.') ? 0 : Number.parseInt(second, 10);
     return firstOrder - secondOrder;
   });
 
 if (files.length === 0) {
-  throw new Error(`No JPG photos found in ${sourceDir}`);
+  throw new Error(`No JPG or WebP photos found in ${sourceDir}`);
 }
 
 const salt = randomBytes(16);
@@ -37,12 +37,13 @@ await mkdir(outputDir, { recursive: true });
 for (const file of files) {
   const iv = randomBytes(12);
   const source = await readFile(path.join(sourceDir, file));
+  const type = path.extname(file).toLowerCase() === '.webp' ? 'image/webp' : 'image/jpeg';
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   const encrypted = Buffer.concat([cipher.update(source), cipher.final(), cipher.getAuthTag()]);
   bundleChunks.push(encrypted);
   photos.push({
     iv: iv.toString('base64'),
-    type: 'image/jpeg',
+    type,
     offset,
     length: encrypted.length
   });
