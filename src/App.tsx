@@ -228,7 +228,41 @@ const SnowMaterial = shaderMaterial(
   }`
 );
 
-extend({ FoliageMaterial, SnowMaterial });
+const HeartBurstMaterial = shaderMaterial(
+  {
+    uTime: 0,
+    uProgress: 0,
+    uOpacity: 1,
+    uColor: new THREE.Color('#FF4FA3')
+  },
+  `uniform float uTime;
+  uniform float uProgress;
+  uniform float uOpacity;
+  attribute vec3 aStart;
+  attribute float aPhase;
+  attribute float aSize;
+  varying float vAlpha;
+  void main() {
+    float easedProgress = smoothstep(0.0, 1.0, uProgress);
+    vec3 animatedPosition = mix(aStart, position, easedProgress);
+    animatedPosition.x += sin(uTime * 2.0 + aPhase) * 0.035 * easedProgress;
+    animatedPosition.y += cos(uTime * 1.7 + aPhase) * 0.035 * easedProgress;
+    vec4 mvPosition = modelViewMatrix * vec4(animatedPosition, 1.0);
+    gl_PointSize = clamp(aSize * (120.0 / -mvPosition.z), 1.0, 7.0);
+    gl_Position = projectionMatrix * mvPosition;
+    vAlpha = uOpacity * (0.7 + 0.3 * sin(uTime * 2.4 + aPhase));
+  }`,
+  `uniform vec3 uColor;
+  varying float vAlpha;
+  void main() {
+    float distanceToCenter = length(gl_PointCoord - vec2(0.5));
+    if (distanceToCenter > 0.5) discard;
+    float alpha = smoothstep(0.5, 0.08, distanceToCenter) * vAlpha;
+    gl_FragColor = vec4(uColor, alpha);
+  }`
+);
+
+extend({ FoliageMaterial, SnowMaterial, HeartBurstMaterial });
 
 // --- Helper: Tree Shape ---
 const getTreePosition = () => {
@@ -872,19 +906,109 @@ const ParticleGreeting = () => {
   );
 };
 
+const ParticleHeartBurst = () => {
+  const materialRef = useRef<THREE.ShaderMaterial>(null);
+  const elapsedRef = useRef(0);
+  const geometry = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 240;
+    canvas.height = 220;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+
+    context.translate(120, 108);
+    context.scale(1.82, 1.82);
+    context.beginPath();
+    context.moveTo(0, 34);
+    context.bezierCurveTo(-10, 20, -52, -5, -52, -31);
+    context.bezierCurveTo(-52, -55, -21, -64, 0, -38);
+    context.bezierCurveTo(21, -64, 52, -55, 52, -31);
+    context.bezierCurveTo(52, -5, 10, 20, 0, 34);
+    context.closePath();
+    context.fillStyle = '#FFFFFF';
+    context.fill();
+
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const targets: number[] = [];
+    const starts: number[] = [];
+    const phases: number[] = [];
+    const sizes: number[] = [];
+    const step = 4;
+    const worldWidth = 5.4;
+    const scale = worldWidth / canvas.width;
+
+    for (let y = 0; y < canvas.height; y += step) {
+      for (let x = 0; x < canvas.width; x += step) {
+        if (pixels[(y * canvas.width + x) * 4 + 3] < 100) continue;
+
+        const targetX = (x - canvas.width / 2) * scale;
+        const targetY = (canvas.height / 2 - y) * scale;
+        targets.push(targetX, targetY, (Math.random() - 0.5) * 0.18);
+        starts.push(
+          targetX + (Math.random() - 0.5) * 10,
+          targetY + (Math.random() - 0.5) * 9,
+          (Math.random() - 0.5) * 5
+        );
+        phases.push(Math.random() * Math.PI * 2);
+        sizes.push(0.75 + Math.random() * 1.65);
+      }
+    }
+
+    const result = new THREE.BufferGeometry();
+    result.setAttribute('position', new THREE.Float32BufferAttribute(targets, 3));
+    result.setAttribute('aStart', new THREE.Float32BufferAttribute(starts, 3));
+    result.setAttribute('aPhase', new THREE.Float32BufferAttribute(phases, 1));
+    result.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
+    return result;
+  }, []);
+
+  useFrame(({ clock }, delta) => {
+    if (!materialRef.current) return;
+    elapsedRef.current += delta;
+    materialRef.current.uniforms.uTime.value = clock.elapsedTime;
+    materialRef.current.uniforms.uProgress.value = THREE.MathUtils.smoothstep(
+      elapsedRef.current,
+      0,
+      1.15
+    );
+    materialRef.current.uniforms.uOpacity.value =
+      elapsedRef.current < 3.25
+        ? 1
+        : Math.max(0, 1 - (elapsedRef.current - 3.25) / 0.9);
+  });
+
+  if (!geometry) return null;
+
+  return (
+    <points position={[0, 7.4, 6]} renderOrder={5} frustumCulled={false}>
+      <primitive object={geometry} attach="geometry" />
+      {/* @ts-expect-error React Three Fiber's custom heart material ref is not recognized by JSX types. */}
+      <heartBurstMaterial
+        ref={materialRef}
+        transparent
+        depthTest={false}
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </points>
+  );
+};
+
 // --- Main Scene Experience ---
 const Experience = ({
   sceneState,
   rotationSpeed,
   interactionEnabled,
   onPhotoClick,
-  photoUrls
+  photoUrls,
+  heartBurstKey
 }: {
   sceneState: 'CHAOS' | 'FORMED';
   rotationSpeed: number;
   interactionEnabled: boolean;
   onPhotoClick: (index: number) => void;
   photoUrls: string[];
+  heartBurstKey: number;
 }) => {
   const controlsRef = useRef<ElementRef<typeof OrbitControls>>(null);
   useFrame(() => {
@@ -908,6 +1032,7 @@ const Experience = ({
       <pointLight position={[0, -20, 10]} intensity={30} color="#ffffff" />
 
       <ParticleGreeting />
+      {heartBurstKey > 0 && <ParticleHeartBurst key={heartBurstKey} />}
 
       <group position={[0, -3.4, 0]}>
         <ParticleTrunk />
@@ -961,12 +1086,36 @@ const isOkHandSign = (landmarks: HandLandmark[]) => {
   return thumbIndexGap < 0.36 && middleExtended && ringExtended && pinkyExtended;
 };
 
+const isFingerHeartGesture = (landmarks: HandLandmark[]) => {
+  if (landmarks.length < 21) return false;
+
+  const palmSize = landmarkDistance(landmarks[0], landmarks[9]);
+  if (palmSize < 0.001) return false;
+
+  const thumbIndexGap = landmarkDistance(landmarks[4], landmarks[8]) / palmSize;
+  const indexExtended =
+    landmarkDistance(landmarks[8], landmarks[0]) >
+    landmarkDistance(landmarks[6], landmarks[0]) * 1.02;
+  const middleFolded =
+    landmarkDistance(landmarks[12], landmarks[0]) <
+    landmarkDistance(landmarks[10], landmarks[0]) * 1.03;
+  const ringFolded =
+    landmarkDistance(landmarks[16], landmarks[0]) <
+    landmarkDistance(landmarks[14], landmarks[0]) * 1.03;
+  const pinkyFolded =
+    landmarkDistance(landmarks[20], landmarks[0]) <
+    landmarkDistance(landmarks[18], landmarks[0]) * 1.03;
+
+  return thumbIndexGap < 0.42 && indexExtended && middleFolded && ringFolded && pinkyFolded;
+};
+
 type GestureControllerProps = {
   onGesture: (state: 'CHAOS' | 'FORMED') => void;
   onMove: (speed: number) => void;
   onStatus: (status: string) => void;
   onRandomPhoto: () => void;
   onOkRelease: () => void;
+  onFingerHeart: () => void;
   debugMode: boolean;
 };
 
@@ -977,6 +1126,7 @@ const GestureController = ({
   onStatus,
   onRandomPhoto,
   onOkRelease,
+  onFingerHeart,
   debugMode
 }: GestureControllerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -988,6 +1138,9 @@ const GestureController = ({
     let okWasDetected = false;
     let okHoldStartedAt = 0;
     let okTriggered = false;
+    let fingerHeartWasDetected = false;
+    let fingerHeartStartedAt = 0;
+    let fingerHeartTriggered = false;
 
     const setup = async () => {
       onStatus("DOWNLOADING AI...");
@@ -1045,8 +1198,12 @@ const GestureController = ({
               const hand = results.landmarks[0];
               const now = performance.now();
               const okDetected = isOkHandSign(hand);
+              const fingerHeartDetected = isFingerHeartGesture(hand);
 
               if (okDetected) {
+                fingerHeartWasDetected = false;
+                fingerHeartStartedAt = 0;
+                fingerHeartTriggered = false;
                 if (!okWasDetected) {
                   okWasDetected = true;
                   okHoldStartedAt = now;
@@ -1059,11 +1216,31 @@ const GestureController = ({
                   okTriggered = true;
                 }
                 onMove(0);
+              } else if (fingerHeartDetected) {
+                if (okWasDetected) onOkRelease();
+                okWasDetected = false;
+                okHoldStartedAt = 0;
+                okTriggered = false;
+
+                if (!fingerHeartWasDetected) {
+                  fingerHeartWasDetected = true;
+                  fingerHeartStartedAt = now;
+                  fingerHeartTriggered = false;
+                }
+
+                if (!fingerHeartTriggered && now - fingerHeartStartedAt >= 180) {
+                  onFingerHeart();
+                  fingerHeartTriggered = true;
+                }
+                onMove(0);
               } else {
                 if (okWasDetected) onOkRelease();
                 okWasDetected = false;
                 okHoldStartedAt = 0;
                 okTriggered = false;
+                fingerHeartWasDetected = false;
+                fingerHeartStartedAt = 0;
+                fingerHeartTriggered = false;
                 const speed = (0.5 - hand[0].x) * 0.15;
                 onMove(Math.abs(speed) > 0.01 ? speed : 0);
               }
@@ -1072,6 +1249,9 @@ const GestureController = ({
               okWasDetected = false;
               okHoldStartedAt = 0;
               okTriggered = false;
+              fingerHeartWasDetected = false;
+              fingerHeartStartedAt = 0;
+              fingerHeartTriggered = false;
               onMove(0);
               if (debugMode) onStatus("AI READY: NO HAND");
             }
@@ -1081,7 +1261,7 @@ const GestureController = ({
     };
     setup();
     return () => cancelAnimationFrame(requestRef);
-  }, [onGesture, onMove, onOkRelease, onRandomPhoto, onStatus, debugMode]);
+  }, [debugMode, onFingerHeart, onGesture, onMove, onOkRelease, onRandomPhoto, onStatus]);
 
   return (
     <>
@@ -1103,6 +1283,7 @@ export default function GrandTreeApp() {
   const [password, setPassword] = useState('');
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState('');
+  const [heartBurstKey, setHeartBurstKey] = useState(0);
   const photoUrlsRef = useRef<string[]>([]);
 
   useEffect(() => {
@@ -1159,6 +1340,17 @@ export default function GrandTreeApp() {
       .catch(() => {});
   }, []);
 
+  const triggerHeartBurst = useCallback(() => {
+    setHeartBurstKey((current) => current + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const handler = () => triggerHeartBurst();
+    window.addEventListener('yyx-heart-burst', handler);
+    return () => window.removeEventListener('yyx-heart-burst', handler);
+  }, [triggerHeartBurst]);
+
   const openRandomPhoto = useCallback(() => {
     if (photoUrlsRef.current.length === 0) return;
     openedByOkGestureRef.current = true;
@@ -1214,6 +1406,7 @@ export default function GrandTreeApp() {
               rotationSpeed={rotationSpeed}
               interactionEnabled={photoUrls.length > 0 && !lightboxOpen}
               photoUrls={photoUrls}
+              heartBurstKey={heartBurstKey}
               onPhotoClick={(index) => {
                 openedByOkGestureRef.current = false;
                 setSelectedPhotoIndex(index);
@@ -1229,6 +1422,7 @@ export default function GrandTreeApp() {
           onStatus={setAiStatus}
           onRandomPhoto={openRandomPhoto}
           onOkRelease={closePhotoFromOkRelease}
+          onFingerHeart={triggerHeartBurst}
           debugMode={false}
         />
       )}
