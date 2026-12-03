@@ -7,10 +7,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceDir = path.resolve(process.env.PHOTO_SOURCE_DIR || path.join(root, 'private-assets', 'photos'));
 const outputDir = path.join(root, 'public', 'private-photos');
 const passphrase = process.env.PHOTO_PASSPHRASE;
-const iterations = 310000;
+const iterations = 1000000;
 
-if (!passphrase || passphrase.length < 12) {
-  throw new Error('Set PHOTO_PASSPHRASE to a password with at least 12 characters.');
+if (!passphrase || passphrase.length < 6) {
+  throw new Error('Set PHOTO_PASSPHRASE to a password with at least 6 characters.');
+}
+
+if (passphrase.length < 12) {
+  console.warn('Warning: this passphrase is short and provides limited brute-force resistance.');
 }
 
 const files = (await readdir(sourceDir))
