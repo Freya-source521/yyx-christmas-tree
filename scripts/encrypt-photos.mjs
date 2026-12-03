@@ -28,24 +28,34 @@ if (files.length === 0) {
 const salt = randomBytes(16);
 const key = pbkdf2Sync(passphrase, salt, iterations, 32, 'sha256');
 const photos = [];
+const bundleChunks = [];
+let offset = 0;
 
 await rm(outputDir, { recursive: true, force: true });
 await mkdir(outputDir, { recursive: true });
 
-for (const [index, file] of files.entries()) {
+for (const file of files) {
   const iv = randomBytes(12);
   const source = await readFile(path.join(sourceDir, file));
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   const encrypted = Buffer.concat([cipher.update(source), cipher.final(), cipher.getAuthTag()]);
-  const encryptedFile = `${String(index).padStart(2, '0')}.bin`;
-
-  await writeFile(path.join(outputDir, encryptedFile), encrypted);
+  bundleChunks.push(encrypted);
   photos.push({
-    file: encryptedFile,
     iv: iv.toString('base64'),
-    type: 'image/jpeg'
+    type: 'image/jpeg',
+    offset,
+    length: encrypted.length
   });
+  offset += encrypted.length;
 }
+
+const checkIv = randomBytes(12);
+const checkCipher = createCipheriv('aes-256-gcm', key, checkIv);
+const checkValue = Buffer.concat([
+  checkCipher.update('YYX_PRIVATE_GALLERY_V1', 'utf8'),
+  checkCipher.final(),
+  checkCipher.getAuthTag()
+]);
 
 const manifest = {
   version: 1,
@@ -56,8 +66,13 @@ const manifest = {
     iterations,
     salt: salt.toString('base64')
   },
+  check: {
+    iv: checkIv.toString('base64'),
+    data: checkValue.toString('base64')
+  },
   photos
 };
 
+await writeFile(path.join(outputDir, 'photos.bin'), Buffer.concat(bundleChunks));
 await writeFile(path.join(outputDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`Encrypted ${photos.length} photos into ${path.relative(root, outputDir)}`);
+console.log(`Encrypted ${photos.length} photos into ${path.relative(root, outputDir)}/photos.bin`);

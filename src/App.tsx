@@ -31,10 +31,15 @@ type EncryptedPhotoManifest = {
     iterations: number;
     salt: string;
   };
+  check: {
+    iv: string;
+    data: string;
+  };
   photos: Array<{
-    file: string;
     iv: string;
     type: string;
+    offset: number;
+    length: number;
   }>;
 };
 
@@ -63,18 +68,35 @@ const decryptPhotos = async (password: string, manifest: EncryptedPhotoManifest)
     ['decrypt']
   );
 
-  return Promise.all(
-    manifest.photos.map(async (photo) => {
-      const response = await fetch(`${BASE_URL}private-photos/${photo.file}`);
-      if (!response.ok) throw new Error(`Encrypted photo request failed: ${response.status}`);
+  const marker = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: base64ToBytes(manifest.check.iv) },
+    key,
+    base64ToBytes(manifest.check.data)
+  );
+  if (new TextDecoder().decode(marker) !== 'YYX_PRIVATE_GALLERY_V1') {
+    throw new Error('Invalid photo passphrase');
+  }
+
+  const response = await fetch(`${BASE_URL}private-photos/photos.bin`);
+  if (!response.ok) throw new Error(`Encrypted photo bundle request failed: ${response.status}`);
+  const bundle = await response.arrayBuffer();
+  const urls: string[] = [];
+
+  try {
+    for (const photo of manifest.photos) {
       const decrypted = await crypto.subtle.decrypt(
         { name: 'AES-GCM', iv: base64ToBytes(photo.iv) },
         key,
-        await response.arrayBuffer()
+        bundle.slice(photo.offset, photo.offset + photo.length)
       );
-      return URL.createObjectURL(new Blob([decrypted], { type: photo.type }));
-    })
-  );
+      urls.push(URL.createObjectURL(new Blob([decrypted], { type: photo.type })));
+    }
+  } catch (error) {
+    urls.forEach((url) => URL.revokeObjectURL(url));
+    throw error;
+  }
+
+  return urls;
 };
 
 // --- 视觉配置 ---
