@@ -47,6 +47,23 @@ const base64ToBytes = (value: string) => {
   return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
 };
 
+let encryptedBundleRequest: Promise<ArrayBuffer> | null = null;
+
+const getEncryptedBundle = () => {
+  if (!encryptedBundleRequest) {
+    encryptedBundleRequest = fetch(`${BASE_URL}private-photos/photos.bin`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Encrypted photo bundle request failed: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .catch((error) => {
+        encryptedBundleRequest = null;
+        throw error;
+      });
+  }
+  return encryptedBundleRequest;
+};
+
 const decryptPhotos = async (password: string, manifest: EncryptedPhotoManifest) => {
   const passwordKey = await crypto.subtle.importKey(
     'raw',
@@ -77,9 +94,7 @@ const decryptPhotos = async (password: string, manifest: EncryptedPhotoManifest)
     throw new Error('Invalid photo passphrase');
   }
 
-  const response = await fetch(`${BASE_URL}private-photos/photos.bin`);
-  if (!response.ok) throw new Error(`Encrypted photo bundle request failed: ${response.status}`);
-  const bundle = await response.arrayBuffer();
+  const bundle = await getEncryptedBundle();
   const urls: string[] = [];
 
   try {
@@ -1105,6 +1120,10 @@ export default function GrandTreeApp() {
       photoUrls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [photoUrls]);
+
+  useEffect(() => {
+    void getEncryptedBundle().catch(() => {});
+  }, []);
 
   const openRandomPhoto = useCallback(() => {
     if (photoUrlsRef.current.length === 0) return;
