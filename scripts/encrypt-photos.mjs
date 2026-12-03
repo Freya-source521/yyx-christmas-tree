@@ -1,4 +1,4 @@
-import { createCipheriv, pbkdf2Sync, randomBytes } from 'node:crypto';
+import { createCipheriv, createHash, pbkdf2Sync, randomBytes } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,6 +64,7 @@ const checkValue = Buffer.concat([
 
 const manifest = {
   version: 1,
+  bundleId: createHash('sha256').update(Buffer.concat(bundleChunks)).digest('hex').slice(0, 16),
   algorithm: 'AES-256-GCM',
   kdf: {
     name: 'PBKDF2',

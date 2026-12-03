@@ -21,9 +21,13 @@ import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 const BASE_URL = import.meta.env.BASE_URL;
 const LIGHTBOX_PLUGINS = [Zoom];
 const PHOTO_MANIFEST_URL = `${BASE_URL}private-photos/manifest.json`;
+const PHOTO_BUNDLE_URL = `${BASE_URL}private-photos/photos.bin`;
+const PHOTO_BUNDLE_CDN_URL =
+  'https://cdn.jsdelivr.net/gh/Freya-source521/yyx-christmas-tree@main/public/private-photos/photos.bin';
 
 type EncryptedPhotoManifest = {
   version: number;
+  bundleId: string;
   algorithm: string;
   kdf: {
     name: string;
@@ -47,19 +51,47 @@ const base64ToBytes = (value: string) => {
   return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
 };
 
+let encryptedManifestRequest: Promise<EncryptedPhotoManifest> | null = null;
 let encryptedBundleRequest: Promise<ArrayBuffer> | null = null;
+let encryptedBundleVersion = '';
 
-const getEncryptedBundle = () => {
-  if (!encryptedBundleRequest) {
-    encryptedBundleRequest = fetch(`${BASE_URL}private-photos/photos.bin`)
+const getEncryptedManifest = () => {
+  if (!encryptedManifestRequest) {
+    encryptedManifestRequest = fetch(PHOTO_MANIFEST_URL, { cache: 'no-store' })
       .then((response) => {
-        if (!response.ok) throw new Error(`Encrypted photo bundle request failed: ${response.status}`);
-        return response.arrayBuffer();
+        if (!response.ok) throw new Error(`Photo manifest request failed: ${response.status}`);
+        return response.json() as Promise<EncryptedPhotoManifest>;
       })
       .catch((error) => {
-        encryptedBundleRequest = null;
+        encryptedManifestRequest = null;
         throw error;
       });
+  }
+  return encryptedManifestRequest;
+};
+
+const fetchBundle = async (version: string) => {
+  if (!import.meta.env.DEV) {
+    try {
+      const response = await fetch(`${PHOTO_BUNDLE_CDN_URL}?v=${encodeURIComponent(version)}`);
+      if (response.ok) return response.arrayBuffer();
+    } catch {
+      // Fall back to the GitHub Pages copy below.
+    }
+  }
+
+  const response = await fetch(PHOTO_BUNDLE_URL);
+  if (!response.ok) throw new Error(`Encrypted photo bundle request failed: ${response.status}`);
+  return response.arrayBuffer();
+};
+
+const getEncryptedBundle = (version: string) => {
+  if (!encryptedBundleRequest || encryptedBundleVersion !== version) {
+    encryptedBundleVersion = version;
+    encryptedBundleRequest = fetchBundle(version).catch((error) => {
+      encryptedBundleRequest = null;
+      throw error;
+    });
   }
   return encryptedBundleRequest;
 };
@@ -94,7 +126,7 @@ const decryptPhotos = async (password: string, manifest: EncryptedPhotoManifest)
     throw new Error('Invalid photo passphrase');
   }
 
-  const bundle = await getEncryptedBundle();
+  const bundle = await getEncryptedBundle(manifest.bundleId);
   const urls: string[] = [];
 
   try {
@@ -1122,7 +1154,9 @@ export default function GrandTreeApp() {
   }, [photoUrls]);
 
   useEffect(() => {
-    void getEncryptedBundle().catch(() => {});
+    void getEncryptedManifest()
+      .then((manifest) => getEncryptedBundle(manifest.bundleId))
+      .catch(() => {});
   }, []);
 
   const openRandomPhoto = useCallback(() => {
@@ -1145,9 +1179,7 @@ export default function GrandTreeApp() {
     setIsUnlocking(true);
     setUnlockError('');
     try {
-      const response = await fetch(PHOTO_MANIFEST_URL, { cache: 'no-store' });
-      if (!response.ok) throw new Error(`Manifest request failed: ${response.status}`);
-      const manifest = await response.json() as EncryptedPhotoManifest;
+      const manifest = await getEncryptedManifest();
       if (manifest.algorithm !== 'AES-256-GCM') {
         throw new Error('Unsupported encryption format');
       }
