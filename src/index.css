@@ -1,0 +1,173 @@
+:root {
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: light dark;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #242424;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  font-weight: 500;
+  color: #646cff;
+  text-decoration: inherit;
+}
+a:hover {
+  color: #535bf2;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  place-items: center;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+h1 {
+  font-size: 3.2em;
+  line-height: 1.1;
+}
+
+button {
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 0.6em 1.2em;
+  font-size: 1em;
+  font-weight: 500;
+  font-family: inherit;
+  background-color: #1a1a1a;
+  cursor: pointer;
+  transition: border-color 0.25s;
+}
+button:hover {
+  border-color: #646cff;
+}
+button:focus,
+button:focus-visible {
+  outline: 4px auto -webkit-focus-ring-color;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color: #213547;
+    background-color: #ffffff;
+  }
+  a:hover {
+    color: #747bff;
+  }
+  button {
+    background-color: #f9f9f9;
+  }
+}
+
+.unlock-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(12px);
+}
+
+.unlock-card {
+  width: min(360px, 100%);
+  padding: 28px 24px;
+  border: 1px solid rgba(255, 215, 0, 0.3);
+  border-radius: 8px;
+  background: rgba(7, 9, 8, 0.94);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  color: #f6f1e5;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.unlock-eyebrow {
+  color: rgba(255, 215, 0, 0.72);
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.unlock-card h1 {
+  margin: 10px 0 8px;
+  color: #ffe27a;
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.unlock-card p {
+  margin: 0 0 22px;
+  color: #a9aaa6;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.unlock-field {
+  display: grid;
+  gap: 8px;
+  color: #c8c9c4;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+}
+
+.unlock-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  outline: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-size: 16px;
+}
+
+.unlock-field input:focus {
+  border-color: rgba(255, 215, 0, 0.72);
+}
+
+.unlock-error {
+  margin-top: 12px;
+  color: #ff8b9a;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.unlock-button {
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-color: rgba(255, 215, 0, 0.65);
+  background: #ffd700;
+  color: #17130a;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.unlock-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+@media (max-width: 480px) {
+  .unlock-card {
+    padding: 24px 20px;
+  }
+
+  .unlock-card h1 {
+    font-size: 27px;
+  }
+}
+

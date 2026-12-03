@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "algorithm": "AES-256-GCM",
+  "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 310000,
+    "salt": "wU0xbr99norKfDHP+mS4+A=="
+  },
+  "photos": [
+    {
+      "file": "00.bin",
+      "iv": "WxJKR3mvbI6jf4Np",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "01.bin",
+      "iv": "1b0mNhftR1TJ+Lo/",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "02.bin",
+      "iv": "AgzK1j4lX6gySplw",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "03.bin",
+      "iv": "faFE44dSO+NQ8Xpg",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "04.bin",
+      "iv": "fFcELO1J2BLSVDBi",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "05.bin",
+      "iv": "TwI8sNJ15uYs/1Qx",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "06.bin",
+      "iv": "jihI3JRi1m57rh7/",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "07.bin",
+      "iv": "6bfLkleewP03lhp3",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "08.bin",
+      "iv": "+JsMuvKZKdX9/p4j",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "09.bin",
+      "iv": "yswpoqrgefFqifuH",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "10.bin",
+      "iv": "u/lYr2nRwl0aCcdk",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "11.bin",
+      "iv": "Cr53VBpvU3oSs+f6",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "12.bin",
+      "iv": "cwQ2ltdK+ZDs1zu2",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "13.bin",
+      "iv": "jHv8yBwYGsfaov/K",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "14.bin",
+      "iv": "Ft6QBrtuoVAJR3RE",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "15.bin",
+      "iv": "l42DuOFAkJ4rTU+i",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "16.bin",
+      "iv": "uYfjX370Okm+U3NL",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "17.bin",
+      "iv": "xVpUOuUZx+f2BTkR",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "18.bin",
+      "iv": "JOizkqIeQx6Xw1L7",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "19.bin",
+      "iv": "1R5UsVEK1oLNUzF+",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "20.bin",
+      "iv": "/XaJycIWbil/LX82",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "21.bin",
+      "iv": "OkyObRBcNh4sB5uO",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "22.bin",
+      "iv": "dHATAxDaMG0W/e+b",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "23.bin",
+      "iv": "b4kzygKOskYk3WN7",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "24.bin",
+      "iv": "zQyIdDCL07Wa9jBn",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "25.bin",
+      "iv": "Of55HOos0oxs2EqH",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "26.bin",
+      "iv": "Ed1eki5tPHsXuuid",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "27.bin",
+      "iv": "tGUN5AQYI0duktwD",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "28.bin",
+      "iv": "wmGbeTNQZve/RxrW",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "29.bin",
+      "iv": "eLGE0jHwgcd9BEc2",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "30.bin",
+      "iv": "00q2BuiwO1tmu/db",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "31.bin",
+      "iv": "M64ttu2o4x/c/9+e",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "32.bin",
+      "iv": "JU++sjwp3STIY5VD",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "33.bin",
+      "iv": "qv7wWzpOiCv9ltdL",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "34.bin",
+      "iv": "DehskKgRVz/EfTJV",
+      "type": "image/jpeg"
+    },
+    {
+      "file": "35.bin",
+      "iv": "PxyQaOMvMkjNoIuW",
+      "type": "image/jpeg"
+    }
+  ]
+}
